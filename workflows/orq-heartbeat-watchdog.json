@@ -1,0 +1,421 @@
+{
+  "name": "orq-heartbeat-watchdog",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq/heartbeat",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0be926ef-2158-4849-920f-856a803cb4c4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_missions",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "02114c6d-59c6-40fa-a010-38a28e797c8a",
+      "name": "Todas missoes",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst body = $('Webhook').first().json.body;\nconst now = Date.now();\nconst rows = $input.all().map(i => i.json).filter(r => r.mission_id);\nif (body.acao === 'watchdog') {\n  const vencidas = rows.filter(r => r.state === 'executando'\n    && Number(r.lease_until) <= now);\n  if (!vencidas.length)\n    return [{json: {ok:true, devolvidas:[], gravar:false}}];\n  return vencidas.map(r => ({json: {ok:true, gravar:true, watchdog:true,\n    mission_id:r.mission_id, devolvidas:vencidas.map(v => v.mission_id)}}));\n}\nconst row = rows.find(r => r.mission_id === body.id);\nif (!row || row.state !== 'executando')\n  return [{json: {ok:false, motivo:'nao_executando', gravar:false}}];\nif (Number(body.fencing) !== Number(row.fencing))\n  return [{json: {ok:false, motivo:'fencing_velho', gravar:false}}];\nreturn [{json: {ok:true, gravar:true, watchdog:false, mission_id:body.id,\n  lease_until: now + (body.lease_s || 180) * 1000}}];\n"
+      },
+      "id": "c9081a9c-3bb0-4b84-9810-d03b3e74453b",
+      "name": "Decidir heartbeat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "359a679e-cfeb-4747-8c47-80725625c0ec",
+              "leftValue": "={{ $json.gravar }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c7fd43a7-633a-47b4-a2ee-6afe4d6876c8",
+      "name": "Gravar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "3e0591c7-ce3a-473b-a7fb-9db9164f8620",
+              "leftValue": "={{ $json.watchdog }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9e26a11-c7ef-430f-9680-e64bfabbc1ea",
+      "name": "Watchdog?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_missions",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.mission_id }}"
+            },
+            {
+              "keyName": "state",
+              "condition": "eq",
+              "keyValue": "executando"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "aguardando",
+            "lease_until": 0
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "52cf8fe2-4e86-4850-bc48-2476a34c05f7",
+      "name": "Devolver a fila",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -160
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_events",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $json.mission_id }}",
+            "kind": "watchdog_devolvida",
+            "detail": "lease_vencido",
+            "at_ms": "={{ Date.now() }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "14c35c93-c552-4374-aac4-2c9388591cb0",
+      "name": "Evento watchdog",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0d3d0f87-b58b-4342-b9bf-1de9ac72ea3a",
+      "name": "Responder watchdog",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_missions",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.mission_id }}"
+            },
+            {
+              "keyName": "state",
+              "condition": "eq",
+              "keyValue": "executando"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lease_until": "={{ $json.lease_until }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "72e9f79a-d36b-473b-83f1-8b94109fb457",
+      "name": "Renovar lease",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        40
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2236ead0-0c7b-4509-b564-29a46ff476a5",
+      "name": "Responder heartbeat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "08e60cf2-e624-452a-bd37-31828102413b",
+      "name": "Responder noop",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Todas missoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todas missoes": {
+      "main": [
+        [
+          {
+            "node": "Decidir heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir heartbeat": {
+      "main": [
+        [
+          {
+            "node": "Gravar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar?": {
+      "main": [
+        [
+          {
+            "node": "Watchdog?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder noop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchdog?": {
+      "main": [
+        [
+          {
+            "node": "Devolver a fila",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Renovar lease",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Devolver a fila": {
+      "main": [
+        [
+          {
+            "node": "Evento watchdog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evento watchdog": {
+      "main": [
+        [
+          {
+            "node": "Responder watchdog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Renovar lease": {
+      "main": [
+        [
+          {
+            "node": "Responder heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

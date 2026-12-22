@@ -1,0 +1,90 @@
+{
+  "name": "orq-erro-correlacionado",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b5c58d70-67e9-49de-ba23-158bb92b6480",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst e = $input.first().json;\nconst exec = e.execution || {};\nconst wf = e.workflow || {};\nreturn [{json: {\n  mission_id: (exec.data && exec.data.mission_id) || '',\n  kind: 'erro_correlacionado',\n  detail: JSON.stringify({workflow: wf.name || '', workflow_id: wf.id || '',\n    execution_id: exec.id || '', erro: (exec.error || {}).message || ''}),\n  at_ms: Date.now()}}];\n"
+      },
+      "id": "5300fe9b-d8f7-4dbd-8644-7633abf94c2d",
+      "name": "Correlacionar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_events",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $json.mission_id }}",
+            "kind": "erro_correlacionado",
+            "detail": "={{ $json.detail }}",
+            "at_ms": "={{ $json.at_ms }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fa25e859-0fb1-4333-81ef-be97cc1b1dc4",
+      "name": "Gravar evento erro",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Correlacionar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correlacionar": {
+      "main": [
+        [
+          {
+            "node": "Gravar evento erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

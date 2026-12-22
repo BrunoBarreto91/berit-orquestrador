@@ -1,0 +1,8 @@
+[Unit]
+Description=Postgres do Orquestrador n8n (loopback 15432)
+After=network.target
+
+[Service]
+Type=simple
+User=postgres
+ExecStart=/usr/lib/postgresql/16/bin/postgres -D ~ -p 15432 -c listen_addresses=127.0.0.1 -c unix_socket_directories=~

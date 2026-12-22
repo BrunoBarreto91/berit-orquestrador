@@ -1,0 +1,640 @@
+{
+  "name": "orq-sql-plataforma",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/enqueue",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6f246ad5-e944-437c-93c4-fb05045acc74",
+      "name": "WH enqueue",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/enqueue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "743e2225-caba-4e78-beba-5fe47f739535",
+      "name": "SQL enqueue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "f3a545b9-06a5-4946-8c67-37f239728ffe",
+      "name": "Resp enqueue",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/claim",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "521df96f-7992-4a51-b08e-4eacbc0b439d",
+      "name": "WH claim",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/claim",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "588a475e-0a0d-4b4e-990e-4c6dca11a235",
+      "name": "SQL claim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "b6398888-a2f7-4485-a64d-2fb4f8a2284d",
+      "name": "Resp claim",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/heartbeat",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "129223d4-e4e6-4b58-9ccb-3a56d70b0de9",
+      "name": "WH heartbeat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/heartbeat",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b368aec7-af41-42bb-84c1-904d87be855f",
+      "name": "SQL heartbeat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "017b8cf8-0088-4bb9-8d4f-4ed744d5cfe7",
+      "name": "Resp heartbeat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/watchdog",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4d115581-8b56-453d-9a86-ef90619f9fe9",
+      "name": "WH watchdog",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        480
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/watchdog",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f3123dd6-d449-4bef-a079-805c2abeff88",
+      "name": "SQL watchdog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "96bdd56e-5c28-45a1-8c35-800ae35b5c24",
+      "name": "Resp watchdog",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/resultado",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "13844dda-bafa-40e0-8ff8-8848366e413b",
+      "name": "WH resultado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        640
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/resultado",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e0d8a6fa-ab20-4ec8-9864-cd4aa35fc149",
+      "name": "SQL resultado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "4ab4b716-60e8-44dc-8dc2-06da9ee4c913",
+      "name": "Resp resultado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/gate",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "467ecc08-5886-4572-af77-2e1c940ebebb",
+      "name": "WH gate",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/gate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "390dccba-6c11-4e73-b58e-6c4dd37eeb4c",
+      "name": "SQL gate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "24aabf5f-5dae-4626-845e-8448d6d3b761",
+      "name": "Resp gate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq-sql/estado",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "53eaef4c-33d7-4399-b5a4-85d5a8c19b3a",
+      "name": "WH estado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        960
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:15680/estado",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Orq-Auth",
+              "value": "__WEBHOOK_AUTH_VALUE__"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "ce2ba842-9ad9-46f4-b837-dd651434fa0c",
+      "name": "SQL estado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "d63a3295-c140-4f63-9252-884350844591",
+      "name": "Resp estado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        960
+      ]
+    }
+  ],
+  "connections": {
+    "WH enqueue": {
+      "main": [
+        [
+          {
+            "node": "SQL enqueue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL enqueue": {
+      "main": [
+        [
+          {
+            "node": "Resp enqueue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH claim": {
+      "main": [
+        [
+          {
+            "node": "SQL claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL claim": {
+      "main": [
+        [
+          {
+            "node": "Resp claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH heartbeat": {
+      "main": [
+        [
+          {
+            "node": "SQL heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL heartbeat": {
+      "main": [
+        [
+          {
+            "node": "Resp heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH watchdog": {
+      "main": [
+        [
+          {
+            "node": "SQL watchdog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL watchdog": {
+      "main": [
+        [
+          {
+            "node": "Resp watchdog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH resultado": {
+      "main": [
+        [
+          {
+            "node": "SQL resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL resultado": {
+      "main": [
+        [
+          {
+            "node": "Resp resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH gate": {
+      "main": [
+        [
+          {
+            "node": "SQL gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL gate": {
+      "main": [
+        [
+          {
+            "node": "Resp gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH estado": {
+      "main": [
+        [
+          {
+            "node": "SQL estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL estado": {
+      "main": [
+        [
+          {
+            "node": "Resp estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

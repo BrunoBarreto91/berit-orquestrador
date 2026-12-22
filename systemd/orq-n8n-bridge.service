@@ -1,0 +1,8 @@
+[Unit]
+Description=Ponte n8n -> Postgres do Orquestrador (loopback 15680)
+After=network.target orq-n8n-postgres.service
+Wants=orq-n8n-postgres.service
+
+[Service]
+Type=simple
+WorkingDirectory=~ ~

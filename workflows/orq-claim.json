@@ -1,0 +1,436 @@
+{
+  "name": "orq-claim",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orq/claim",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ab8c874d-8abb-42db-b024-633dd3a5f99c",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "L9XY3s0gfmnfw0mQ",
+          "name": "orq-webhook-auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_missions",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "3904f803-96e0-4e65-8aed-5fa32ce08c67",
+      "name": "Todas missoes",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst body = $('Webhook').first().json.body;\nconst now = Date.now();\nconst rows = $input.all().map(i => i.json).filter(r => r.mission_id);\nconst busy = rows.find(r => r.state === 'executando' && Number(r.lease_until) > now);\nif (busy) return [{json: {ok:false, motivo:'serial_ocupado', executando:busy.mission_id}}];\nconst fila = rows.filter(r => r.state === 'aguardando')\n                 .sort((a,b) => Number(a.created_ms) - Number(b.created_ms));\nif (!fila.length) return [{json: {ok:false, motivo:'fila_vazia'}}];\nconst m = fila[0];\nconst fencing = Number(m.fencing || 0) + 1;\nconst lease = now + (body.lease_s || 180) * 1000;\nreturn [{json: {ok:true, id:m.mission_id, mission_id:m.mission_id,\n  fencing, lease_until:lease, executor:body.executor || 'qwen'}}];\n"
+      },
+      "id": "6aac7b03-14cf-40a1-9b7a-ee96206d9089",
+      "name": "Decidir claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "b8d15c9c-8290-4f52-992c-4264a96a8287",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5233eccb-f6bb-4579-8d45-5ab6629dd3b1",
+      "name": "Claim ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_missions",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.mission_id }}"
+            },
+            {
+              "keyName": "state",
+              "condition": "eq",
+              "keyValue": "aguardando"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "executando",
+            "fencing": "={{ $json.fencing }}",
+            "lease_until": "={{ $json.lease_until }}",
+            "executor": "={{ $json.executor }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "583847f1-c3e7-40d5-9497-3707403e596d",
+      "name": "Marcar executando",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -80
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst decisao = $('Decidir claim').first().json;\nconst ganhou = $input.all().some(i =>\n  i.json.mission_id === decisao.mission_id\n  && i.json.state === 'executando'\n  && Number(i.json.fencing) === Number(decisao.fencing));\nreturn [{json: ganhou\n  ? {ok:true, id:decisao.mission_id, mission_id:decisao.mission_id,\n     fencing:decisao.fencing, lease_until:decisao.lease_until,\n     executor:decisao.executor}\n  : {ok:false, motivo:'claim_perdido', id:decisao.mission_id}}];\n"
+      },
+      "id": "ccc3685d-7e0b-4923-bcfd-7a5eb1e23914",
+      "name": "Conferir update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        990,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f778cc7a-ba2e-462c-8463-715af69403e5",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5ac954d2-2fa8-4615-9f00-2503228ac34f",
+      "name": "Ganhou claim?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_claims",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $json.mission_id }}",
+            "fencing": "={{ $json.fencing }}",
+            "executor": "={{ $json.executor }}",
+            "claimed_ms": "={{ Date.now() }}",
+            "lease_until": "={{ $json.lease_until }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "34b3999c-079e-4b85-8d4b-f56d3d04cd89",
+      "name": "Registrar claim",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "orq_events",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $json.mission_id }}",
+            "kind": "claim",
+            "detail": "={{ 'fencing=' + $json.fencing }}",
+            "at_ms": "={{ Date.now() }}"
+          },
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "57772c3b-b2e2-48bf-8fac-080d28fd3f6b",
+      "name": "Evento claim",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "8e5450fb-965c-4b4d-8fff-c19f1cbbf3a9",
+      "name": "Responder claim",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "926967ed-8586-4237-9ec8-3efa3ba33445",
+      "name": "Responder claim perdido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "38f2ca38-957d-4ae4-a0bb-7dc75d02f223",
+      "name": "Responder sem claim",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Todas missoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todas missoes": {
+      "main": [
+        [
+          {
+            "node": "Decidir claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir claim": {
+      "main": [
+        [
+          {
+            "node": "Claim ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim ok?": {
+      "main": [
+        [
+          {
+            "node": "Marcar executando",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder sem claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar executando": {
+      "main": [
+        [
+          {
+            "node": "Conferir update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir update": {
+      "main": [
+        [
+          {
+            "node": "Ganhou claim?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ganhou claim?": {
+      "main": [
+        [
+          {
+            "node": "Registrar claim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder claim perdido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar claim": {
+      "main": [
+        [
+          {
+            "node": "Evento claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evento claim": {
+      "main": [
+        [
+          {
+            "node": "Responder claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
